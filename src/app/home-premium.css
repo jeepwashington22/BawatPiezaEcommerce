@@ -487,3 +487,154 @@
 
 /* contact: no orange background glow */
 .bp-pilot .bp-stage-glow { display: none; }
+
+/* =====================================================================
+   CUSTOMER REVIEWS — landing page only
+   ===================================================================== */
+.bp-reviews {
+  min-height: 0;
+  background: var(--cream);
+}
+
+.bp-reviews-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 32px;
+}
+
+.bp-reviews-heading .bp-head {
+  margin-bottom: 0;
+}
+
+.bp-reviews-summary {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.bp-reviews-summary strong {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.bp-reviews-summary > span,
+.bp-review-rating {
+  color: #d97732;
+  letter-spacing: .12em;
+}
+
+.bp-reviews-summary small,
+.bp-reviews-message {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bp-reviews-message {
+  margin: 0;
+}
+
+.bp-review-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bp-review-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid rgb(25 34 31 / 10%);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 68%);
+}
+
+.bp-review-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bp-review-author > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.bp-review-author strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-review-author > div > span,
+.bp-review-card time {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.bp-review-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8dfd3;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bp-review-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bp-review-rating {
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+.bp-review-card p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 10px 0 18px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.bp-review-card time {
+  margin-top: auto;
+}
+
+@media (max-width: 900px) {
+  .bp-review-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .bp-reviews-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .bp-reviews-summary {
+    justify-items: start;
+  }
+
+  .bp-review-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

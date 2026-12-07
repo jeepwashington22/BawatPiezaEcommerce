@@ -2511,19 +2511,11 @@ body:has(.auth-page) .site-footer {
   color: #183d2d;
 }
 
-.auth-art::before,
 .auth-art::after {
   position: absolute;
   border: 1px solid rgb(33 77 56 / 13%);
   border-radius: 50%;
   content: "";
-}
-
-.auth-art::before {
-  width: 540px;
-  height: 540px;
-  right: -210px;
-  top: -110px;
 }
 
 .auth-art::after {

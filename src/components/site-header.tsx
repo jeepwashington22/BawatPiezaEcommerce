@@ -8,12 +8,6 @@ import { LogOut, Settings, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import NotificationsBell from "@/components/notifications-bell";
 
-const pageLinks = [
-  { label: "Home", href: "/" },
-  { label: "Shop", href: "/shop" },
-  { label: "Our story", href: "/story" },
-];
-
 const homeSectionLinks = [
   { label: "Home", href: "#top" },
   { label: "How it works", href: "#system" },
@@ -46,18 +40,18 @@ export default function SiteHeader() {
   const mounted = useSyncExternalStore(subscribeToMount, getClientSnapshot, getServerSnapshot);
   const authReady = mounted && !loading;
 
-  const isHomeSectionNav = pathname === "/" && authReady && !user;
+  const isHomeSectionNav = !authReady || !user;
   const loggedInLinks = [
     { label: "Shop", href: "/shop" },
     { label: "Site assessments", href: "/account/assessments" },
     { label: "Profile", href: "/account" },
     { label: "Payments", href: "/account/payments" },
   ];
-  const visibleLinks = authReady
-    ? user
-      ? loggedInLinks
-      : pathname === "/" ? homeSectionLinks : pageLinks
-    : [{ label: "Shop", href: "/shop" }];
+  const publicLinks = homeSectionLinks.map((link) => ({
+    ...link,
+    href: pathname === "/" ? link.href : `/${link.href}`,
+  }));
+  const visibleLinks = authReady && user ? loggedInLinks : publicLinks;
   const accountName = account?.firstname || user?.email?.split("@")[0] || "Account";
 
   useEffect(() => {
@@ -139,9 +133,11 @@ export default function SiteHeader() {
         </Link>
         <nav className={`main-nav${isHomeSectionNav ? " home-section-nav" : ""}${menuOpen ? " is-open" : ""}`} aria-label="Main navigation">
           {visibleLinks.map((link) => {
-            const isSectionLink = link.href.startsWith("#");
+            const hashIndex = link.href.indexOf("#");
+            const sectionHash = hashIndex >= 0 ? link.href.slice(hashIndex) : null;
+            const isSectionLink = sectionHash !== null;
             const active = isSectionLink
-              ? pathname === "/" && activeHash === link.href
+              ? pathname === "/" && activeHash === sectionHash
               : link.href === "/"
                 ? pathname === "/"
                 : pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -153,9 +149,11 @@ export default function SiteHeader() {
               aria-current={active ? (isSectionLink ? "location" : "page") : undefined}
               onClick={() => {
                 setMenuOpen(false);
-                if (isSectionLink) {
-                  setActiveHash(link.href);
-                  window.dispatchEvent(new CustomEvent("bp-home-section-nav", { detail: link.href }));
+                if (sectionHash) {
+                  setActiveHash(sectionHash);
+                  if (pathname === "/") {
+                    window.dispatchEvent(new CustomEvent("bp-home-section-nav", { detail: sectionHash }));
+                  }
                 }
               }}
             >

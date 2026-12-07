@@ -105,9 +105,6 @@ html:has(.bp) {
 
 /* ---------- 1. hero ---------- */
 .bp-hero {
-  --p: 0;
-  --mx: 0;
-  --my: 0;
   display: grid;
   min-height: var(--vh);
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
@@ -122,8 +119,8 @@ html:has(.bp) {
 }
 
 .bp-hero-copy {
-  transform: translateY(calc(var(--p) * -50px));
-  opacity: calc(1 - var(--p) * 1.1);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
 }
 
 .bp-title.hero-title {

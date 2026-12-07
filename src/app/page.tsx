@@ -3,10 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { animate, useMotionValue } from "framer-motion";
 import { ShimmeringText } from "@/components/ui/shimmering-text";
 import ProductGrid from "@/components/store/product-grid";
+import ProductReviewShowcase from "@/components/store/product-review-showcase";
 import ContactForm from "@/components/contact-form";
 import { products } from "@/data/products";
 import "./home.css";
@@ -98,7 +99,7 @@ export default function Home() {
   const portalRef = useRef<HTMLDivElement>(null); // the "From footstep to electricity" section, revealed through a circle
   const portalInRef = useRef<HTMLDivElement>(null); // its content: eases from slightly zoomed to rest while the circle opens
   const ringRef = useRef<HTMLDivElement>(null);
-  const [opened, setOpened] = useState(false); // circle is big enough for the section's content to appear
+  const [opened, setOpened] = useState(false); // reveal is far enough for the section's content to appear
   const progress = useMotionValue(0); // 0 = closed, OPEN = fully open (scroll-driven)
   const spin = useMotionValue(0);
   const closed = useMotionValue(0); // the second section's tile stays closed
@@ -119,6 +120,8 @@ export default function Home() {
 
     let header = document.querySelector<HTMLElement>(".site-header");
     const progressBar = root.querySelector<HTMLElement>(".bp-progress i");
+    const mobileQuery = window.matchMedia("(max-width: 980px), (pointer: coarse)");
+    let mobileMode = mobileQuery.matches;
 
     const o = { v: 0 }; // 0 closed -> 1 open (animated)
     const c = { v: 0 }; // 0 tile on the right -> 1 tile centred (happens BEFORE it opens)
@@ -173,7 +176,8 @@ export default function Home() {
 
       // the tile centres first; the headline + description fade out while it does (they stay where they are)
       const fade = smooth(clamp(c.v / 0.7));
-      hero.style.setProperty("--p", fade.toFixed(3));
+      copy.style.transform = `translate3d(0, ${(-50 * fade).toFixed(1)}px, 0)`;
+      copy.style.opacity = String(clamp(1 - fade * 1.1));
       aside.style.opacity = String(clamp(1 - fade * 1.1));
       copy.style.pointerEvents = aside.style.pointerEvents = fade > 0.6 ? "none" : "auto";
 
@@ -194,25 +198,36 @@ export default function Home() {
       const ox = px - st.left;
       const oy = py - st.top;
       // the circle also swallows the top nav, so it must be big enough to reach the header's top corners too
-      const up = hr ? py - hr.top : oy; // distance from the circle centre up to the header's top edge
+      const up = !mobileMode && hr ? py - hr.top : oy;
       const rMax = Math.hypot(Math.max(ox, st.width - ox), Math.max(up, st.height - oy)) + 2;
       const bud = smooth(clamp(d.v / 0.06));
       const e = smooth(clamp((d.v - 0.08) / 0.92));
       const R = bud <= 0 ? 0 : Math.min(rMax, R0 * bud * Math.pow(rMax / R0, e));
       const full = R >= rMax - 1;
+      const circleProgress = R / rMax;
 
       // the content inside the circle settles from a slight zoom to rest, like a camera easing back
       if (portalIn) portalIn.style.transform = `scale3d(${(1.1 - 0.1 * e).toFixed(4)}, ${(1.1 - 0.1 * e).toFixed(4)}, 1)`;
 
       portal.style.visibility = R < 0.5 ? "hidden" : "visible";
-      portal.style.clipPath = full ? "none" : `circle(${R.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`;
-      ring.style.opacity = R < 0.5 || full ? "0" : String(1 - clamp((R / rMax - 0.55) / 0.35));
-      ring.style.width = ring.style.height = `${(2 * R).toFixed(1)}px`;
-      ring.style.transform = `translate3d(${(ox - R).toFixed(1)}px, ${(oy - R).toFixed(1)}px, 0)`;
+      portal.style.clipPath = mobileMode || full ? "none" : `circle(${R.toFixed(1)}px at ${ox.toFixed(1)}px ${oy.toFixed(1)}px)`;
+      portal.style.opacity = mobileMode ? String(smooth(clamp(circleProgress / 0.4))) : "1";
+      portal.style.willChange = mobileMode && R >= 0.5 && !full ? "opacity" : "auto";
+      if (mobileMode) {
+        ring.style.opacity = "0";
+      } else {
+        ring.style.opacity = R < 0.5 || full ? "0" : String(1 - clamp((circleProgress - 0.55) / 0.35));
+        ring.style.width = ring.style.height = `${(2 * R).toFixed(1)}px`;
+        ring.style.transform = `translate3d(${(ox - R).toFixed(1)}px, ${(oy - R).toFixed(1)}px, 0)`;
+      }
       zoom.style.visibility = full ? "hidden" : "visible"; // stop painting the 3D tile once it is covered
 
       // the same circle, drawn over the header (see .site-header::before): the nav is swallowed with the hero
-      if (header?.dataset.clientReady === "true" && hr) {
+      if (mobileMode) {
+        if (header?.dataset.clientReady === "true" && header.style.getPropertyValue("--hc-o") !== "0") {
+          header.style.setProperty("--hc-o", "0");
+        }
+      } else if (header?.dataset.clientReady === "true" && hr) {
         header.style.setProperty("--hc-x", `${(px - hr.left).toFixed(1)}px`);
         header.style.setProperty("--hc-y", `${(py - hr.top).toFixed(1)}px`);
         header.style.setProperty("--hc-r", `${R.toFixed(1)}px`);
@@ -226,7 +241,7 @@ export default function Home() {
         window.dispatchEvent(new Event("bp-header-theme"));
       }
 
-      const nowOpen = R / rMax > 0.4;
+      const nowOpen = circleProgress > 0.4;
       if (nowOpen !== isOpen) {
         isOpen = nowOpen;
         setOpened(nowOpen);
@@ -243,14 +258,16 @@ export default function Home() {
       oAnim?.stop();
       // opening: centre first, then open. closing: close first, then slide back to the right.
       cAnim = animate(c.v, v, {
-        duration: 0.9,
-        delay: v ? 0 : o.v > 0.05 ? 0.8 : 0,
+        duration: mobileMode ? 0.45 : 0.9,
+        delay: v
+          ? c.v < 0.9 ? (mobileMode ? 0.15 : 0.6) : 0
+          : o.v > 0.05 ? (mobileMode ? 0.15 : 0.8) : 0,
         ease: EASE_IO,
         onUpdate: (x) => { c.v = x; queueRender(); },
       });
       oAnim = animate(o.v, v, {
-        duration: v ? 1.8 : 1.2,
-        delay: v && c.v < 0.9 ? 0.6 : 0,
+        duration: mobileMode ? (v ? 1.1 : 0.8) : (v ? 1.8 : 1.2),
+        delay: v && c.v < 0.9 ? (mobileMode ? 0.15 : 0.6) : 0,
         ease: EASE_OPEN,
         onUpdate: (x) => { o.v = x; queueRender(); },
       });
@@ -261,8 +278,8 @@ export default function Home() {
       if (v) setOpenTarget(1); // the circle always grows out of an open tile
       dAnim?.stop();
       dAnim = animate(d.v, v, {
-        duration: v ? 1.8 : 1.2,
-        delay: v && o.v < 0.9 ? 1.7 : 0, // let the tile centre and (almost) finish opening first
+        duration: mobileMode ? (v ? 1.1 : 0.8) : (v ? 1.8 : 1.2),
+        delay: v && o.v < 0.9 ? (mobileMode ? 0.15 : 1.7) : 0,
         ease: EASE_IO,
         onUpdate: (x) => {
           d.v = x;
@@ -272,8 +289,8 @@ export default function Home() {
       });
     };
 
-    // ---- scroll lock: the page cannot move past the hero until the circle has fully opened ----
-    const locked = () => d.v < 0.999 && !allowSectionJump;
+    // Keep the scroll lock for desktop wheel input; touch devices use native inertial scrolling.
+    const locked = () => !mobileMode && d.v < 0.999 && !allowSectionJump;
     const limitY = () => {
       const t = track.getBoundingClientRect();
       const range = Math.max(t.height - hero.offsetHeight, 1);
@@ -299,14 +316,6 @@ export default function Home() {
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY > 0 && locked() && window.scrollY >= limitY() - 1) e.preventDefault();
     };
-    let touchY = 0;
-    const onTouchStart = (e: TouchEvent) => { touchY = e.touches[0]?.clientY ?? 0; };
-    const onTouchMove = (e: TouchEvent) => {
-      const y = e.touches[0]?.clientY ?? 0;
-      if (y < touchY && locked() && window.scrollY >= limitY() - 1) e.cancelable && e.preventDefault(); // finger up = scroll down
-      touchY = y;
-    };
-
     const onScroll = () => {
       if (returningToTop && window.scrollY <= limitY() + 0.5) {
         returningToTop = false;
@@ -316,6 +325,12 @@ export default function Home() {
       if (!raf) raf = requestAnimationFrame(update);
     };
     const onResize = () => {
+      const nextMobileMode = mobileQuery.matches;
+      if (nextMobileMode !== mobileMode) {
+        mobileMode = nextMobileMode;
+        if (mobileMode) window.removeEventListener("wheel", onWheel);
+        else window.addEventListener("wheel", onWheel, { passive: false });
+      }
       gearAt = null; // sizes changed: measure the gear again
       onScroll();
     };
@@ -344,9 +359,7 @@ export default function Home() {
     const late = window.setTimeout(render, 400); // the tile mounts a moment later (dynamic import): find the gear
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    if (!mobileMode) window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("bp-home-section-nav", onHomeSectionNav);
     window.addEventListener("bp-site-header-ready", queueRender);
     if (window.location.hash && window.location.hash !== "#top") {
@@ -361,8 +374,6 @@ export default function Home() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("bp-home-section-nav", onHomeSectionNav);
       window.removeEventListener("bp-site-header-ready", queueRender);
       if (raf) cancelAnimationFrame(raf);
@@ -396,22 +407,15 @@ export default function Home() {
     return () => io.disconnect();
   }, []);
 
-  const onHeroPointer = useCallback((ev: React.PointerEvent<HTMLElement>) => {
-    const r = ev.currentTarget.getBoundingClientRect();
-    ev.currentTarget.style.setProperty("--mx", ((ev.clientX - r.left) / r.width - 0.5).toFixed(3));
-    ev.currentTarget.style.setProperty("--my", ((ev.clientY - r.top) / r.height - 0.5).toFixed(3));
-  }, []);
-
   return (
     <main className="bp" ref={rootRef}>
       {/* page progress: a thin bar at the very bottom of the screen */}
       <div className="bp-progress" role="presentation" aria-hidden="true"><i /></div>
 
       {/* 1 + 2 — HERO and "FROM FOOTSTEP TO ELECTRICITY", one pinned scroll runway.
-          The tile plays its intro once, then scrolling opens it, dives into the gear, and a circle grows out of the gear
-          to reveal the next section inside it. */}
+          The tile plays its intro once, then scrolling opens it, dives into the gear, and reveals the next section. */}
       <section id="top" className="bp-hero-track" ref={trackRef}>
-        <div className="bp-hero bp-red" data-header-theme="red" ref={heroRef} onPointerMove={onHeroPointer}>
+        <div className="bp-hero bp-red" data-header-theme="red" ref={heroRef}>
           <div className="bp-hero-copy" ref={copyRef}>
             <p className="bp-kicker">Kinetic energy, built into every step</p>
             <h1 className="hero-title bp-title" aria-label="Every step creates power.">
@@ -522,7 +526,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 6 — CONTACT */}
+      {/* 6 — CUSTOMER REVIEWS */}
+      <ProductReviewShowcase />
+
+      {/* 7 — CONTACT */}
       <section id="contact" className="bp-screen bp-pilot bp-white" data-header-theme="light" aria-labelledby="bp-contact-h">
         <div className="bp-contact-layout">
           <div className="bp-contact-aside">
