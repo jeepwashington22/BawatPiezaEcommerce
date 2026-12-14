@@ -429,7 +429,12 @@ export default function Home() {
             </p>
             <div className="bp-actions">
               <Link className="bp-btn bp-btn-primary" href="/shop">Shop the tile <span aria-hidden="true">↗</span></Link>
-              <Link className="bp-btn bp-btn-ghost" href="/story">How it works</Link>
+              <a
+                className="bp-btn bp-btn-ghost"
+                href="https://expo.dev/artifacts/eas/nGVrFk1jbsLrTcOa4tf1pbAs42Exo_tEDyMbP0laaBg.apk"
+              >
+                Download Android APK <span aria-hidden="true">↓</span>
+              </a>
             </div>
           </div>
 
