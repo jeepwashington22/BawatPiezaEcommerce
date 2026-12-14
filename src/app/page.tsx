@@ -431,7 +431,7 @@ export default function Home() {
               <Link className="bp-btn bp-btn-primary" href="/shop">Shop the tile <span aria-hidden="true">↗</span></Link>
               <a
                 className="bp-btn bp-btn-ghost"
-                href="https://expo.dev/artifacts/eas/nGVrFk1jbsLrTcOa4tf1pbAs42Exo_tEDyMbP0laaBg.apk"
+                href="https://expo.dev/artifacts/eas/pVPB1k0CQKkEEBQNG711IgB75_f2ooogviQd402ezfQ.apk"
               >
                 Download Android APK <span aria-hidden="true">↓</span>
               </a>
